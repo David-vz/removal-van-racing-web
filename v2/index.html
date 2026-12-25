@@ -67,6 +67,31 @@ body { background: #a9cfe4; overflow: hidden; touch-action: none; }
 			</div>
 			<div id="sorry"></div>
 		</div>
+		<script>
+// A browser plays the game's sounds by itself, past the engine's own effects. When a lot happens at once they add up to more than full volume,
+// and the browser cuts that off flat, which crackles. So everything goes through one last door that turns only such moments down, as
+// race_app.gd does it in the other builds. tools/web_sound.mjs measures it.
+(function () {
+	const real = window.AudioNode && window.AudioNode.prototype.connect;
+	if (!real || !window.DynamicsCompressorNode) {
+		return;
+	}
+	const doors = new WeakMap();
+	function door(ctx) {
+		if (!doors.has(ctx)) {
+			const limit = new DynamicsCompressorNode(ctx, { threshold: -3, knee: 0, ratio: 20, attack: 0.001, release: 0.12 });
+			const back = new GainNode(ctx, { gain: 0.8213 }); // A compressor makes everything a little louder to make up for what it takes. Not here.
+			real.call(limit, back);
+			real.call(back, ctx.destination);
+			doors.set(ctx, limit);
+		}
+		return doors.get(ctx);
+	}
+	window.AudioNode.prototype.connect = function (to, ...more) {
+		return real.call(this, to === this.context.destination ? door(this.context) : to, ...more);
+	};
+}());
+		</script>
 		<noscript>This game needs JavaScript.</noscript>
 		<script>
 // For every material the engine first makes four graphics programs with every kind of light in them, and never draws with one of those: what it
@@ -122,7 +147,7 @@ body { background: #a9cfe4; overflow: hidden; touch-action: none; }
 // On GitHub's pages every file counts as new after each release, and a browser would fetch all of it again for one changed line. So the page keeps
 // the big files by what is in them, in a store with this version's own name. tools/web_sums.mjs writes in what that is.
 // Whenever anything about it fails, they simply come the ordinary way.
-const SUMS = {"index.pck":"318a4daeedfb3f6d646fe24a00a67b4681c31e8e11c12f708273d98750672666","index.programs.json":"94c241a949db5edb271c195393f0a2e97eec638a2bd538fe01ec2457ca997962","index.wasm":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0","music/final.ogg":"a8a80c4da362b459d71e6e4972ca55919cfeea084ca16003e3b51cc2c242c93b","music/lose.ogg":"04aa211523cc6dbfb211a5db7d12c3ea5754ef0d9e8d611123420cc50a894670","music/race_2.ogg":"ef33eee26f05034f136fc357aa9eea44b32ec788aacb543cfec3f3d2ced67eb3","music/race_3.ogg":"bbcb48bff73fc22bae3549e06ca7b6a37cd64d7ab035f2b0f93e9239b17cac37","music/win.ogg":"de50a5d000b65a42981d16c15a35491c7d3bff7dddf71a5d1cbb7f5c30e26b64","music/yard.ogg":"135d7b01057cab3c93058e8d9c7031f751f985f70d02a870df99326622ca07c9"};
+const SUMS = {"index.pck":"d6b56c697e48c949b4b3f558c78f244c846a80068fdac9c822f282ba08ddb241","index.programs.json":"a58100b67c0ee1fd11a42eaaf7abb5cf62fcdf8595a67bca8078f6956efbc352","index.wasm":"ff9a6dd128625680e56144c68144397c3ae8118f7b4af23ade85e5adee4446e0","music/final.ogg":"a8a80c4da362b459d71e6e4972ca55919cfeea084ca16003e3b51cc2c242c93b","music/lose.ogg":"04aa211523cc6dbfb211a5db7d12c3ea5754ef0d9e8d611123420cc50a894670","music/race_2.ogg":"ef33eee26f05034f136fc357aa9eea44b32ec788aacb543cfec3f3d2ced67eb3","music/race_3.ogg":"bbcb48bff73fc22bae3549e06ca7b6a37cd64d7ab035f2b0f93e9239b17cac37","music/win.ogg":"de50a5d000b65a42981d16c15a35491c7d3bff7dddf71a5d1cbb7f5c30e26b64","music/yard.ogg":"135d7b01057cab3c93058e8d9c7031f751f985f70d02a870df99326622ca07c9"};
 const KEPT = {
 	name: 'Removal Van Racing 2',
 	files: window.caches && window.crypto && window.crypto.subtle ? Object.keys(SUMS) : [],
@@ -177,7 +202,7 @@ window.fetch = async function (what, how) {
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8091580,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":8100196,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const MADE_ON = 'Windows'; // The kind of computer the list of graphics programs was made on. Empty if there is none.
 
